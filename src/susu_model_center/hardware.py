@@ -18,6 +18,17 @@ class DriveInfo:
     writable: bool
 
 
+@dataclass(frozen=True)
+class ModelFit:
+    install_allowed: bool
+    runtime_recommended: bool
+    level: str
+    estimated_runtime_bytes: int
+    available_memory_bytes: int
+    available_disk_bytes: int
+    reasons: tuple[str, ...]
+
+
 def format_bytes(value: int) -> str:
     size = float(value)
     for unit in ("B", "KB", "MB", "GB", "TB"):
@@ -25,6 +36,54 @@ def format_bytes(value: int) -> str:
             return f"{size:.1f} {unit}"
         size /= 1024
     return f"{size:.1f} TB"
+
+
+def evaluate_model_fit(
+    cpu_cores: int,
+    total_memory_bytes: int,
+    available_memory_bytes: int,
+    model_size_bytes: int,
+    available_disk_bytes: int,
+) -> ModelFit:
+    """Conservative preflight: separate model-file storage from inference memory."""
+    gib = 1024**3
+    # Reserve memory for Windows, background services, context/KV cache and runtime.
+    runtime_estimate = int(model_size_bytes * 1.25) + int(0.5 * gib)
+    usable_memory = min(available_memory_bytes, int(total_memory_bytes * 0.65))
+    disk_required = int(model_size_bytes * 1.20) + 2 * gib
+    reasons: list[str] = []
+
+    if available_disk_bytes < disk_required:
+        reasons.append(
+            f"Insufficient disk space: need about {format_bytes(disk_required)}, "
+            f"have {format_bytes(available_disk_bytes)}."
+        )
+    if cpu_cores < 2:
+        reasons.append("At least 2 CPU cores are recommended for local inference.")
+    if runtime_estimate > usable_memory:
+        reasons.append(
+            f"Estimated runtime memory is {format_bytes(runtime_estimate)}, "
+            f"but the conservative usable-memory budget is {format_bytes(usable_memory)}."
+        )
+
+    install_allowed = available_disk_bytes >= disk_required
+    runtime_recommended = install_allowed and cpu_cores >= 2 and runtime_estimate <= usable_memory
+    if runtime_recommended:
+        level = "compatible"
+    elif install_allowed:
+        level = "download_only"
+    else:
+        level = "blocked"
+
+    return ModelFit(
+        install_allowed=install_allowed,
+        runtime_recommended=runtime_recommended,
+        level=level,
+        estimated_runtime_bytes=runtime_estimate,
+        available_memory_bytes=usable_memory,
+        available_disk_bytes=available_disk_bytes,
+        reasons=tuple(reasons),
+    )
 
 
 def detect_gpu() -> str:
@@ -70,5 +129,6 @@ def system_summary() -> str:
     return (
         f"CPU: {psutil.cpu_count(logical=False) or psutil.cpu_count()} cores | "
         f"RAM: {format_bytes(memory.total)} | "
+        f"Available RAM: {format_bytes(memory.available)} | "
         f"GPU: {detect_gpu()}"
     )
