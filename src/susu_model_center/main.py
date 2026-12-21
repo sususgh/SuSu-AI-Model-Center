@@ -163,7 +163,7 @@ class MainWindow(QMainWindow):
             self.path_label.setText("Model storage: unavailable")
 
     def select_model(self, text: str) -> None:
-        model_id = text.split("  (")[0].strip()
+        model_id = text.split(" [gated]")[0].split("  (")[0].strip()
         if "/" in model_id:
             self.selected_model = model_id
             self.model_id_input.setText(model_id)
@@ -184,7 +184,7 @@ class MainWindow(QMainWindow):
         for item in entries:
             gated = " [gated]" if item.gated else ""
             self.model_list.addItem(f"{item.model_id}{gated}")
-        self.log.append(f"Found {len(entries)} model entries.")
+        self.log.append(f"Found {len(entries)} model entries. Gated repositories may require provider approval and an access token.")
 
     def start_deploy(self) -> None:
         model_id = self.model_id_input.text().strip()
@@ -199,7 +199,7 @@ class MainWindow(QMainWindow):
         destination = base / "SuSuAI" / "Models" if base.drive else base / "SuSuAI" / "Models"
         destination.mkdir(parents=True, exist_ok=True)
         self.progress.show()
-        self.log.append(f"Starting deployment: {model_id}")
+        self.log.append(f"Starting deployment: {model_id}. Checking model size and free disk space first.")
         self.worker = Worker(model_id, destination, self.token_input.text().strip())
         self.worker.message.connect(self.log.append)
         self.worker.finished_path.connect(self.deploy_finished)
@@ -209,7 +209,7 @@ class MainWindow(QMainWindow):
     def deploy_finished(self, path: str) -> None:
         self.progress.hide()
         self.log.append(f"Model files saved to: {path}")
-        self.statusBar().showMessage("Download completed. Runtime launch integration is the next milestone.", 10000)
+        self.statusBar().showMessage("Model files downloaded. Local runtime launch is not implemented in this milestone.", 10000)
         QMessageBox.information(self, "Deployment downloaded", f"Model files downloaded to:\n{path}")
 
     def deploy_failed(self, error: str) -> None:
