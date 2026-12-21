@@ -19,7 +19,7 @@ from .hardware import list_drives, system_summary
 from .installed import list_installed_models, uninstall_model
 from .runtime import LlamaCppRuntime
 from .runtime_installer import install_llama_cpp_cpu
-from .network import NetworkSettings, diagnose_endpoint, load_settings, save_settings
+from .network import NetworkSettings, create_session, diagnose_endpoint, load_settings, save_settings
 
 
 class Worker(QThread):
@@ -27,17 +27,19 @@ class Worker(QThread):
     finished_path = Signal(str)
     failed = Signal(str)
 
-    def __init__(self, model_id: str, destination: Path, token: str = "") -> None:
+    def __init__(self, model_id: str, destination: Path, token: str = "", proxy_url: str = "") -> None:
         super().__init__()
         self.model_id = model_id
         self.destination = destination
         self.token = token
+        self.proxy_url = proxy_url
 
     def run(self) -> None:
         try:
             result = deploy_model(
                 self.model_id, self.destination, self.token,
                 progress=lambda text: self.message.emit(text),
+                proxy_url=self.proxy_url,
             )
             self.finished_path.emit(str(result))
         except Exception as exc:  # surfaced in the UI for the user
@@ -49,15 +51,17 @@ class RuntimeInstallWorker(QThread):
     installed = Signal(str)
     failed = Signal(str)
 
-    def __init__(self, runtime_root: Path) -> None:
+    def __init__(self, runtime_root: Path, proxy_url: str = "") -> None:
         super().__init__()
         self.runtime_root = runtime_root
+        self.proxy_url = proxy_url
 
     def run(self) -> None:
         try:
             executable = install_llama_cpp_cpu(
                 self.runtime_root,
                 progress=lambda text: self.message.emit(text),
+                session=create_session(NetworkSettings(proxy_url=self.proxy_url)),
             )
             self.installed.emit(str(executable))
         except Exception as exc:
@@ -379,7 +383,10 @@ class MainWindow(QMainWindow):
         self.deploy_button.setEnabled(False)
         self.progress.show()
         self.log.append(f"Starting deployment: {model_id}. Checking model size and free disk space first.")
-        self.worker = Worker(model_id, destination, self.token_input.text().strip())
+        self.worker = Worker(
+            model_id, destination, self.token_input.text().strip(),
+            load_settings(self.network_settings_path).proxy_url,
+        )
         self.worker.message.connect(self.log.append)
         self.worker.finished_path.connect(self.deploy_finished)
         self.worker.failed.connect(self.deploy_failed)
@@ -414,7 +421,9 @@ class MainWindow(QMainWindow):
         if self.runtime_worker and self.runtime_worker.isRunning():
             return
         runtime_root = self.model_root().parent / "Runtime"
-        self.runtime_worker = RuntimeInstallWorker(runtime_root)
+        self.runtime_worker = RuntimeInstallWorker(
+            runtime_root, load_settings(self.network_settings_path).proxy_url
+        )
         self.runtime_worker.message.connect(self.log.append)
         self.runtime_worker.installed.connect(self.runtime_installed)
         self.runtime_worker.failed.connect(self.show_error)
