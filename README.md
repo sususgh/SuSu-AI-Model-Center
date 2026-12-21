@@ -85,4 +85,4 @@ This is an early prototype, not yet the complete global model platform. The inst
 
 ## Run the Windows prototype
 
-See [README-DEV.md](README-DEV.md) and [Windows build instructions](docs/windows-build.md).
+See [README-DEV.md](README-DEV.md), [Windows build instructions](docs/windows-build.md), and the [hardware compatibility guide](docs/hardware-compatibility.md).
