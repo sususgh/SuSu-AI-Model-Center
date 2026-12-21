@@ -273,7 +273,7 @@ class MainWindow(QMainWindow):
     def deploy_finished(self, path: str) -> None:
         self.progress.hide()
         self.log.append(f"Model files saved to: {path}")
-        self.statusBar().showMessage("Model files downloaded. Local runtime launch is not implemented in this milestone.", 10000)
+        self.statusBar().showMessage("Model files downloaded. GGUF models can be launched with a compatible llama.cpp server.", 10000)
         QMessageBox.information(self, "Deployment downloaded", f"Model files downloaded to:\n{path}")
 
     def closeEvent(self, event) -> None:
