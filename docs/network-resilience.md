@@ -64,7 +64,7 @@ The local OpenAI-compatible API and phone-to-PC connection should work on the sa
 
 ## Current implementation boundary
 
-The current prototype's model catalog and automatic llama.cpp runtime installer use online endpoints. The runtime installer currently downloads the Windows x64 CPU release from the official llama.cpp GitHub Releases API. The full offline bundle workflow, configurable proxy UI, DNS/TLS diagnostics, provider-authorized mirrors, and integrated accelerator are design requirements and are not yet implemented. Existing local inference remains possible after the required model and runtime files have been downloaded.
+The current prototype's model catalog and automatic llama.cpp runtime installer use online endpoints. The runtime installer currently downloads the Windows x64 CPU release from the official llama.cpp GitHub Releases API. The first network foundation is implemented: validated per-app proxy settings, an HTTPS DNS/TLS/HTTP diagnostic worker in the desktop UI, and a reusable resumable HTTPS artifact downloader with ETag/Last-Modified checks and optional SHA-256 verification. These primitives are not yet wired into every Hugging Face model/catalog/runtime download path. The full offline bundle workflow, provider-authorized mirrors, and advanced integrated accelerator remain future work. Existing local inference remains possible after the required model and runtime files have been downloaded.
 
 ## Acceptance tests
 
