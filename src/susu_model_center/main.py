@@ -168,7 +168,10 @@ class MainWindow(QMainWindow):
         runtime_title.setStyleSheet("font-weight: 700; padding-top: 12px;")
         right_layout.addWidget(runtime_title)
         self.server_path = QLineEdit()
-        self.server_path.setPlaceholderText("Path to llama-server.exe")
+        self.server_path.setPlaceholderText("Automatically installed llama-server.exe path")
+        install_runtime = QPushButton("Install / Update CPU runtime automatically")
+        install_runtime.clicked.connect(self.install_runtime)
+        right_layout.addWidget(install_runtime)
         browse_server = QPushButton("Browse server")
         browse_server.clicked.connect(self.browse_server)
         server_row = QHBoxLayout()
@@ -343,6 +346,23 @@ class MainWindow(QMainWindow):
         self.worker.finished_path.connect(self.deploy_finished)
         self.worker.failed.connect(self.deploy_failed)
         self.worker.start()
+
+    def install_runtime(self) -> None:
+        if self.runtime_worker and self.runtime_worker.isRunning():
+            return
+        runtime_root = self.model_root().parent / "Runtime"
+        self.runtime_worker = RuntimeInstallWorker(runtime_root)
+        self.runtime_worker.message.connect(self.log.append)
+        self.runtime_worker.installed.connect(self.runtime_installed)
+        self.runtime_worker.failed.connect(self.show_error)
+        self.log.append(f"Installing official llama.cpp CPU runtime under {runtime_root}")
+        self.runtime_worker.start()
+
+    def runtime_installed(self, executable: str) -> None:
+        self.server_path.setText(executable)
+        self.log.append("CPU runtime is ready. Select a downloaded GGUF model and start the local API.")
+        self.statusBar().showMessage("llama.cpp CPU runtime installed", 10000)
+        QMessageBox.information(self, "Runtime ready", f"Official CPU runtime installed:\n{executable}\n\nA compatible GGUF model is still required.")
 
     def browse_server(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
