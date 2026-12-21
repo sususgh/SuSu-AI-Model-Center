@@ -25,14 +25,15 @@ Every push or pull request to main runs tests and creates a portable PyInstaller
 - Download of a model snapshot using huggingface_hub.
 - Metadata-based disk-space preflight with a safety margin.
 - Optional masked token field for gated/private repositories.
+- Basic start/stop controls for a user-provided llama-server executable and GGUF model file.
 
 ## Not yet implemented
 
-- Starting/stopping an inference server after download.
 - Automatic installation of llama.cpp or other inference runtimes.
+- Automatic discovery and selection of a runnable GGUF artifact from downloaded snapshots.
 - Complete AMD and Intel GPU detection/acceleration.
 - Model-specific compatibility validation and accurate RAM/VRAM estimates.
 - Multiple provider catalogs beyond Hugging Face.
 - Signed MSI/EXE installer and automatic updates.
 
-Do not describe a downloaded model as ready to chat until runtime launch and a successful inference smoke test have been completed.
+The current GGUF runtime control requires the user to provide llama-server.exe and a compatible .gguf file. Do not describe a model as ready to chat until runtime launch and a successful inference smoke test have been completed.
