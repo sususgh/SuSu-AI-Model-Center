@@ -158,7 +158,7 @@ class MainWindow(QMainWindow):
         self.proxy_input.setPlaceholderText("Optional proxy: http://127.0.0.1:7890 or socks5h://127.0.0.1:1080")
         saved_network = load_settings(self.network_settings_path)
         self.proxy_input.setText(saved_network.proxy_url)
-        network_layout.addWidget(QLabel("Per-application proxy (optional)"))
+        network_layout.addWidget(QLabel("Proxy for connection diagnostics (download integration in progress)"))
         network_layout.addWidget(self.proxy_input)
         network_actions = QHBoxLayout()
         save_proxy = QPushButton("Save proxy settings")
