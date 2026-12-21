@@ -8,13 +8,15 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QFileDialog, QListWidget, QMainWindow, QMessageBox, QPushButton, QProgressBar,
-    QSplitter, QStatusBar, QTextEdit, QVBoxLayout, QWidget,
+    QSplitter, QStatusBar, QTextEdit, QVBoxLayout, QWidget, QGroupBox, QDesktopServices,
 )
 
 from .catalog import default_model, search_models
 from .config import app_data_dir, default_model_root
 from .deployer import deploy_model
 from .hardware import list_drives, system_summary
+from .installed import list_installed_models, uninstall_model
+from PySide6.QtCore import QUrl, Qt
 from .runtime import LlamaCppRuntime
 
 
@@ -118,6 +120,24 @@ class MainWindow(QMainWindow):
         self.deploy_button.clicked.connect(self.start_deploy)
         right_layout.addWidget(self.deploy_button)
 
+        installed_group = QGroupBox("Installed models")
+        installed_layout = QVBoxLayout(installed_group)
+        self.installed_list = QListWidget()
+        self.installed_list.setMinimumHeight(110)
+        installed_layout.addWidget(self.installed_list)
+        installed_actions = QHBoxLayout()
+        refresh_installed = QPushButton("Refresh")
+        refresh_installed.clicked.connect(self.refresh_installed_models)
+        open_installed = QPushButton("Open folder")
+        open_installed.clicked.connect(self.open_installed_model)
+        remove_installed = QPushButton("Uninstall")
+        remove_installed.clicked.connect(self.remove_installed_model)
+        installed_actions.addWidget(refresh_installed)
+        installed_actions.addWidget(open_installed)
+        installed_actions.addWidget(remove_installed)
+        installed_layout.addLayout(installed_actions)
+        right_layout.addWidget(installed_group)
+
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)
         self.progress.hide()
@@ -164,6 +184,59 @@ class MainWindow(QMainWindow):
         self.setStatusBar(QStatusBar())
         self.statusBar().showMessage("Ready")
         self.update_path()
+        self.refresh_installed_models()
+
+    def model_root(self) -> Path:
+        value = self.drive_combo.currentData()
+        if value:
+            base = Path(value)
+            return base / "SuSuAI" / "Models"
+        return default_model_root()
+
+    def refresh_installed_models(self) -> None:
+        if not hasattr(self, "installed_list"):
+            return
+        self.installed_list.clear()
+        for model in list_installed_models(self.model_root()):
+            item = f"{model.model_id}  —  {model.path}"
+            self.installed_list.addItem(item)
+            self.installed_list.item(self.installed_list.count() - 1).setData(Qt.UserRole, str(model.path))
+        if self.installed_list.count() == 0:
+            self.installed_list.addItem("No registered models found on this drive.")
+            self.installed_list.item(0).setFlags(Qt.NoItemFlags)
+
+    def selected_installed_path(self) -> Path | None:
+        item = self.installed_list.currentItem()
+        if item is None:
+            return None
+        value = item.data(Qt.UserRole)
+        return Path(value) if value else None
+
+    def open_installed_model(self) -> None:
+        path = self.selected_installed_path()
+        if path is None:
+            QMessageBox.information(self, "Installed models", "Select an installed model first.")
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+
+    def remove_installed_model(self) -> None:
+        path = self.selected_installed_path()
+        if path is None:
+            QMessageBox.information(self, "Installed models", "Select an installed model first.")
+            return
+        answer = QMessageBox.question(
+            self, "Uninstall model",
+            f"Delete this model and all files in its model folder?\\n\\n{path}",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            uninstall_model(self.model_root(), path)
+            self.log.append(f"Uninstalled model: {path.name}")
+            self.refresh_installed_models()
+        except Exception as exc:
+            self.show_error(str(exc))
 
     def refresh_drives(self) -> None:
         self.drive_combo.clear()
@@ -192,6 +265,7 @@ class MainWindow(QMainWindow):
             else:
                 target = base / "SuSuAI" / "Models"
             self.path_label.setText(f"Model storage: {target}")
+        self.refresh_installed_models()
         else:
             self.path_label.setText("Model storage: unavailable")
 
@@ -286,6 +360,7 @@ class MainWindow(QMainWindow):
         if len(gguf_files) == 1:
             self.gguf_path.setText(str(gguf_files[0]))
         self.log.append(f"Model files saved to: {path}")
+        self.refresh_installed_models()
         self.statusBar().showMessage("Model files downloaded. GGUF models can be launched with a compatible llama.cpp server.", 10000)
         QMessageBox.information(self, "Deployment downloaded", f"Model files downloaded to:\n{path}")
 
