@@ -30,3 +30,18 @@ def test_safe_extract_rejects_path_traversal(tmp_path):
         _safe_extract(archive, target)
 
     assert not (tmp_path / "outside.txt").exists()
+
+
+
+def test_safe_extract_rejects_windows_style_traversal(tmp_path):
+    archive = tmp_path / "windows-malicious.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr(r"..\\outside.txt", b"not allowed")
+        bundle.writestr("C:/outside.txt", b"not allowed")
+
+    target = tmp_path / "out"
+    target.mkdir()
+    with pytest.raises(ValueError):
+        _safe_extract(archive, target)
+
+    assert not (tmp_path / "outside.txt").exists()
