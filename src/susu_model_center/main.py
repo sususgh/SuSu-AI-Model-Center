@@ -18,6 +18,7 @@ from .deployer import deploy_model
 from .hardware import list_drives, system_summary
 from .installed import list_installed_models, uninstall_model
 from .runtime import LlamaCppRuntime
+from .runtime_installer import install_llama_cpp_cpu
 
 
 class Worker(QThread):
@@ -39,6 +40,26 @@ class Worker(QThread):
             )
             self.finished_path.emit(str(result))
         except Exception as exc:  # surfaced in the UI for the user
+            self.failed.emit(str(exc))
+
+
+class RuntimeInstallWorker(QThread):
+    message = Signal(str)
+    installed = Signal(str)
+    failed = Signal(str)
+
+    def __init__(self, runtime_root: Path) -> None:
+        super().__init__()
+        self.runtime_root = runtime_root
+
+    def run(self) -> None:
+        try:
+            executable = install_llama_cpp_cpu(
+                self.runtime_root,
+                progress=lambda text: self.message.emit(text),
+            )
+            self.installed.emit(str(executable))
+        except Exception as exc:
             self.failed.emit(str(exc))
 
 
@@ -65,6 +86,7 @@ class MainWindow(QMainWindow):
         self.worker: Worker | None = None
         self.search_worker: SearchWorker | None = None
         self.runtime: LlamaCppRuntime | None = None
+        self.runtime_worker: RuntimeInstallWorker | None = None
         self.selected_model = default_model().model_id
         self.drive_map: dict[str, Path] = {}
 
@@ -365,8 +387,8 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, "Deployment downloaded", f"Model files downloaded to:\n{path}")
 
     def closeEvent(self, event) -> None:
-        if (self.worker and self.worker.isRunning()) or (self.search_worker and self.search_worker.isRunning()):
-            QMessageBox.warning(self, "Operation in progress", "Wait for the current download or search to finish before closing the application.")
+        if (self.runtime_worker and self.runtime_worker.isRunning()) or (self.worker and self.worker.isRunning()) or (self.search_worker and self.search_worker.isRunning()):
+            QMessageBox.warning(self, "Operation in progress", "Wait for the current download, search, or runtime installation to finish before closing the application.")
             event.ignore()
             return
         if self.runtime:
