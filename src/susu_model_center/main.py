@@ -4,11 +4,12 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread, Signal, QUrl, Qt
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QFileDialog, QListWidget, QMainWindow, QMessageBox, QPushButton, QProgressBar,
-    QSplitter, QStatusBar, QTextEdit, QVBoxLayout, QWidget, QGroupBox, QDesktopServices,
+    QSplitter, QStatusBar, QTextEdit, QVBoxLayout, QWidget, QGroupBox,
 )
 
 from .catalog import default_model, search_models
@@ -16,7 +17,6 @@ from .config import app_data_dir, default_model_root
 from .deployer import deploy_model
 from .hardware import list_drives, system_summary
 from .installed import list_installed_models, uninstall_model
-from PySide6.QtCore import QUrl, Qt
 from .runtime import LlamaCppRuntime
 
 
@@ -226,7 +226,7 @@ class MainWindow(QMainWindow):
             return
         answer = QMessageBox.question(
             self, "Uninstall model",
-            f"Delete this model and all files in its model folder?\\n\\n{path}",
+            f"Delete this model and all files in its model folder?\n\n{path}",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
         )
         if answer != QMessageBox.Yes:
@@ -254,7 +254,7 @@ class MainWindow(QMainWindow):
         if preferred is not None:
             self.drive_combo.setCurrentIndex(preferred)
         elif self.drive_combo.count() == 0:
-            self.drive_combo.addItem("User profile storage", str(default_model_root()))
+            self.drive_combo.addItem("User profile storage", str(default_model_root().parent.parent))
 
     def update_path(self) -> None:
         value = self.drive_combo.currentData()
