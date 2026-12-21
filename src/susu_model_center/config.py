@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 APP_NAME = "SuSuAI"
-DEFAULT_MODEL_ID = "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+DEFAULT_MODEL_ID = "deepseek-ai/DeepSeek-R1"
 DEFAULT_MODEL_ROOT_NAME = "SuSuAI/Models"
 
 
