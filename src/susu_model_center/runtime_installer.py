@@ -20,8 +20,10 @@ def _safe_extract(zip_path: Path, destination: Path) -> None:
     with zipfile.ZipFile(zip_path) as archive:
         for member in archive.infolist():
             normalized = PurePosixPath(member.filename)
-            if normalized.is_absolute() or ".." in normalized.parts:
+            if normalized.is_absolute() or ".." in normalized.parts or "\\" in member.filename:
                 raise ValueError(f"Unsafe path in runtime archive: {member.filename}")
+            if normalized.parts and ":" in normalized.parts[0]:
+                raise ValueError(f"Drive-qualified path in runtime archive: {member.filename}")
             target = (destination / Path(*normalized.parts)).resolve()
             if target != root and root not in target.parents:
                 raise ValueError(f"Runtime archive path escapes destination: {member.filename}")
