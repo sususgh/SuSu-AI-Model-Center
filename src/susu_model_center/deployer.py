@@ -5,6 +5,8 @@ from typing import Callable
 
 from huggingface_hub import HfApi, snapshot_download
 
+from .installed import write_model_manifest
+
 
 ProgressCallback = Callable[[str], None]
 SAFETY_MARGIN_BYTES = 2 * 1024**3
@@ -69,6 +71,7 @@ def deploy_model(
         local_dir=str(target),
         token=token or None,
     )
+    write_model_manifest(target, model_id)
     if progress:
-        progress(f"Download completed: {target}")
+        progress(f"Download completed and registered: {target}")
     return target
