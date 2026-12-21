@@ -13,7 +13,7 @@ The script creates a local virtual environment, installs the desktop application
 
 ## CI artifact
 
-Every push or pull request to main runs tests and creates a portable PyInstaller build on a Windows runner. The artifact is a portable application folder, not yet a signed installer.
+Every push or pull request to main runs tests and builds a Windows installer using PyInstaller and Inno Setup. The workflow uploads `SuSu-AI-Model-Center-Setup.exe` as a GitHub Actions artifact (30-day retention). The installer is not code-signed yet; Windows SmartScreen may show an unknown-publisher warning.
 
 ## Current functionality
 
@@ -34,6 +34,6 @@ Every push or pull request to main runs tests and creates a portable PyInstaller
 - Complete AMD and Intel GPU detection/acceleration.
 - Model-specific compatibility validation and accurate RAM/VRAM estimates.
 - Multiple provider catalogs beyond Hugging Face.
-- Signed MSI/EXE installer and automatic updates.
+- Code signing and automatic in-app updates.
 
 The current automatic runtime installer installs the official Windows x64 CPU build only. GPU-accelerated builds are not selected automatically yet. The user must still select a compatible GGUF model file. Do not describe a model as ready to chat until runtime launch, health polling, and a successful inference smoke test have been completed.
