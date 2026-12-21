@@ -78,8 +78,11 @@ def deploy_model(
                 f"available disk {free / 1024**3:.1f} GB."
             )
     else:
-        if progress:
-            progress("Upstream did not provide complete file sizes; disk-space estimate is unavailable.")
+        raise OSError(
+            "Deployment blocked: the model host did not provide complete artifact sizes, "
+            "so disk and memory requirements cannot be checked safely. Choose a model "
+            "with verifiable file metadata or inspect its requirements before retrying."
+        )
 
     target = destination_root / model_id.replace("/", "--")
     target.mkdir(parents=True, exist_ok=True)
