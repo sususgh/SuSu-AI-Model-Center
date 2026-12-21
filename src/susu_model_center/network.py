@@ -183,3 +183,25 @@ def resumable_download(
     partial.replace(destination)
     metadata.unlink(missing_ok=True)
     return destination
+
+
+
+def save_settings(path: Path, settings: NetworkSettings) -> None:
+    settings.validate()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(settings.to_json(), indent=2), encoding="utf-8")
+    temporary.replace(path)
+
+
+def load_settings(path: Path) -> NetworkSettings:
+    if not path.is_file():
+        return NetworkSettings()
+    try:
+        values = json.loads(path.read_text(encoding="utf-8"))
+        allowed = {"proxy_url", "connect_timeout", "read_timeout", "retries", "backoff_factor", "verify_tls"}
+        settings = NetworkSettings(**{key: value for key, value in values.items() if key in allowed})
+        settings.validate()
+        return settings
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return NetworkSettings()
