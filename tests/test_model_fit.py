@@ -7,7 +7,7 @@ def test_low_memory_pc_is_limited_to_tiny_models():
     fit = evaluate_model_fit(
         cpu_cores=2,
         total_memory_bytes=2 * GIB,
-        available_memory_bytes=700 * 1024**2,
+        available_memory_bytes=1 * GIB,
         model_size_bytes=250 * 1024**2,
         available_disk_bytes=60 * GIB,
     )
