@@ -23,6 +23,10 @@ The catalog aims to cover as many publicly discoverable and legally accessible m
 
 The repository stores **catalog metadata, source definitions, deployment profiles, application code, and documentation**. Large model weights are downloaded on demand from their official or authorized sources; they are not all committed to this Git repository. Each model entry must preserve its source, version/revision, license, access requirements, and checksum information when available. The application must not bypass access controls or redistribute weights without permission.
 
+## Network resilience and offline-first operation
+
+The product is designed to keep local inference independent from internet availability. After a model and its runtime are downloaded and verified, users should be able to launch and use that model offline. Downloads must tolerate unstable connections through resumable transfers, bounded retries, provenance tracking, and integrity checks. TLS verification must remain enabled; the application must never silently weaken HTTPS security. An optional proxy/acceleration module will live inside this same desktop application and use only user-configured proxies or provider-authorized endpoints. It is not a separate required bridge and does not promise to bypass network controls. See [Network Resilience and Optional Acceleration](docs/network-resilience.md).
+
 ## Initial architecture
 
 - `desktop/` — Windows desktop user interface.
