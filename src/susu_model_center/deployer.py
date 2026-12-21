@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 from typing import Callable
 
 from huggingface_hub import HfApi, snapshot_download
@@ -38,6 +39,7 @@ def deploy_model(
     destination_root: Path,
     token: str | None = None,
     progress: ProgressCallback | None = None,
+    proxy_url: str = "",
 ) -> Path:
     """Download a model snapshot into the selected drive with HF resume support."""
     if not model_id or "/" not in model_id:
@@ -88,11 +90,23 @@ def deploy_model(
     target.mkdir(parents=True, exist_ok=True)
     if progress:
         progress(f"Downloading {model_id}. Large models may take a long time.")
-    snapshot_download(
-        repo_id=model_id,
-        local_dir=str(target),
-        token=token or None,
-    )
+    proxy_keys = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
+    previous_proxy = {key: os.environ.get(key) for key in proxy_keys}
+    try:
+        if proxy_url:
+            for key in proxy_keys:
+                os.environ[key] = proxy_url
+        snapshot_download(
+            repo_id=model_id,
+            local_dir=str(target),
+            token=token or None,
+        )
+    finally:
+        for key, value in previous_proxy.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
     write_model_manifest(target, model_id)
     if progress:
         progress(f"Download completed and registered: {target}")
