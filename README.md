@@ -65,3 +65,22 @@ Treat model manifests, remote metadata, archives, and model-provided content as 
 ## License
 
 The project's software license and each model's own license are separate matters. Model weights and third-party components remain subject to their respective licenses and terms.
+
+## Current implementation status
+
+The first Windows desktop prototype is under active development. The current code includes:
+
+- PySide6 desktop shell.
+- Live model search against the Hugging Face model API.
+- DeepSeek-R1 as the default repository when the user does not choose another model.
+- D: preferred for model storage, with other writable drives selectable.
+- Model artifact-size preflight and free-space validation before downloading.
+- Snapshot downloads through Hugging Face Hub.
+- Basic llama.cpp process controls for a user-provided `llama-server.exe` and GGUF file.
+- A Windows CI workflow intended to run tests and produce a portable build artifact.
+
+This is an early prototype, not yet the complete global model platform. The current live catalog integration is Hugging Face; additional official provider catalogs and source adapters are planned. Runtime support is currently limited to GGUF files through a separately supplied llama.cpp server. Automatic runtime installation, model-specific hardware compatibility checks, complete AMD/Intel acceleration support, and a signed installer are not yet implemented.
+
+## Run the Windows prototype
+
+See [README-DEV.md](README-DEV.md) and [Windows build instructions](docs/windows-build.md).
