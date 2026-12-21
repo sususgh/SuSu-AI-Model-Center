@@ -19,6 +19,7 @@ from .hardware import list_drives, system_summary
 from .installed import list_installed_models, uninstall_model
 from .runtime import LlamaCppRuntime
 from .runtime_installer import install_llama_cpp_cpu
+from .network import NetworkSettings, diagnose_endpoint, load_settings, save_settings
 
 
 class Worker(QThread):
@@ -63,6 +64,23 @@ class RuntimeInstallWorker(QThread):
             self.failed.emit(str(exc))
 
 
+class NetworkDiagnosticWorker(QThread):
+    finished_result = Signal(dict)
+    failed = Signal(str)
+
+    def __init__(self, proxy_url: str) -> None:
+        super().__init__()
+        self.proxy_url = proxy_url
+
+    def run(self) -> None:
+        try:
+            settings = NetworkSettings(proxy_url=self.proxy_url.strip())
+            result = diagnose_endpoint("https://huggingface.co", settings)
+            self.finished_result.emit(result)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
 class SearchWorker(QThread):
     results = Signal(list)
     failed = Signal(str)
@@ -87,6 +105,8 @@ class MainWindow(QMainWindow):
         self.search_worker: SearchWorker | None = None
         self.runtime: LlamaCppRuntime | None = None
         self.runtime_worker: RuntimeInstallWorker | None = None
+        self.network_worker: NetworkDiagnosticWorker | None = None
+        self.network_settings_path = app_data_dir() / "network-settings.json"
         self.selected_model = default_model().model_id
         self.drive_map: dict[str, Path] = {}
 
@@ -131,6 +151,24 @@ class MainWindow(QMainWindow):
         self.token_input.setPlaceholderText("Optional: token for gated/private models")
         form.addRow("Hugging Face token", self.token_input)
         right_layout.addLayout(form)
+
+        network_group = QGroupBox("Network resilience")
+        network_layout = QVBoxLayout(network_group)
+        self.proxy_input = QLineEdit()
+        self.proxy_input.setPlaceholderText("Optional proxy: http://127.0.0.1:7890 or socks5h://127.0.0.1:1080")
+        saved_network = load_settings(self.network_settings_path)
+        self.proxy_input.setText(saved_network.proxy_url)
+        network_layout.addWidget(QLabel("Per-application proxy (optional)"))
+        network_layout.addWidget(self.proxy_input)
+        network_actions = QHBoxLayout()
+        save_proxy = QPushButton("Save proxy settings")
+        save_proxy.clicked.connect(self.save_network_settings)
+        diagnose_network = QPushButton("Test Hugging Face connection")
+        diagnose_network.clicked.connect(self.test_network)
+        network_actions.addWidget(save_proxy)
+        network_actions.addWidget(diagnose_network)
+        network_layout.addLayout(network_actions)
+        right_layout.addWidget(network_group)
 
         self.path_label = QLabel()
         self.path_label.setWordWrap(True)
@@ -347,6 +385,31 @@ class MainWindow(QMainWindow):
         self.worker.failed.connect(self.deploy_failed)
         self.worker.start()
 
+    def save_network_settings(self) -> None:
+        try:
+            settings = NetworkSettings(proxy_url=self.proxy_input.text().strip())
+            save_settings(self.network_settings_path, settings)
+            self.log.append("Network settings saved. TLS certificate verification remains enabled.")
+            self.statusBar().showMessage("Network settings saved", 5000)
+        except Exception as exc:
+            self.show_error(str(exc))
+
+    def test_network(self) -> None:
+        if self.network_worker and self.network_worker.isRunning():
+            return
+        self.network_worker = NetworkDiagnosticWorker(self.proxy_input.text().strip())
+        self.network_worker.finished_result.connect(self.network_test_finished)
+        self.network_worker.failed.connect(self.show_error)
+        self.log.append("Testing DNS, TLS validation, and HTTPS response from huggingface.co...")
+        self.network_worker.start()
+
+    def network_test_finished(self, result: dict) -> None:
+        self.log.append("Network diagnostic: " + __import__("json").dumps(result, ensure_ascii=False))
+        self.statusBar().showMessage(
+            "Network test found a connection problem" if result.get("error") else "Network test completed",
+            8000,
+        )
+
     def install_runtime(self) -> None:
         if self.runtime_worker and self.runtime_worker.isRunning():
             return
@@ -407,8 +470,8 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, "Deployment downloaded", f"Model files downloaded to:\n{path}")
 
     def closeEvent(self, event) -> None:
-        if (self.runtime_worker and self.runtime_worker.isRunning()) or (self.worker and self.worker.isRunning()) or (self.search_worker and self.search_worker.isRunning()):
-            QMessageBox.warning(self, "Operation in progress", "Wait for the current download, search, or runtime installation to finish before closing the application.")
+        if (self.runtime_worker and self.runtime_worker.isRunning()) or (self.worker and self.worker.isRunning()) or (self.search_worker and self.search_worker.isRunning()) or (self.network_worker and self.network_worker.isRunning()):
+            QMessageBox.warning(self, "Operation in progress", "Wait for the current download, search, network test, or runtime installation to finish before closing the application.")
             event.ignore()
             return
         if self.runtime:
