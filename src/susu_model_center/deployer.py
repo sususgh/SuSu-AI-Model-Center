@@ -4,6 +4,9 @@ from pathlib import Path
 from typing import Callable
 
 from huggingface_hub import HfApi, snapshot_download
+import psutil
+
+from .hardware import evaluate_model_fit
 
 from .installed import write_model_manifest
 
@@ -48,15 +51,31 @@ def deploy_model(
         # Keep a 20% safety margin for metadata, temporary files, and filesystem overhead.
         required_with_margin = int(required * 1.20) + SAFETY_MARGIN_BYTES
         free = __import__("shutil").disk_usage(destination_root).free
-        if free < required_with_margin:
+        memory = psutil.virtual_memory()
+        fit = evaluate_model_fit(
+            cpu_cores=__import__("psutil").cpu_count(logical=False) or psutil.cpu_count() or 1,
+            total_memory_bytes=memory.total,
+            available_memory_bytes=memory.available,
+            model_size_bytes=required,
+            available_disk_bytes=free,
+        )
+        if not fit.install_allowed:
             raise OSError(
                 f"Insufficient disk space. Estimated requirement including safety margin: "
                 f"{required_with_margin / 1024**3:.1f} GB; available: {free / 1024**3:.1f} GB."
             )
+        if not fit.runtime_recommended:
+            details = " ".join(fit.reasons)
+            raise OSError(
+                "Hardware preflight blocked this deployment because this PC is not "
+                "expected to run the selected model safely. " + details +
+                " Choose a smaller/quantized model or upgrade the required hardware."
+            )
         if progress:
             progress(
-                f"Estimated model artifacts: {required / 1024**3:.1f} GB; "
-                f"free space: {free / 1024**3:.1f} GB."
+                f"Hardware check passed: model files about {required / 1024**3:.1f} GB; "
+                f"estimated runtime memory {fit.estimated_runtime_bytes / 1024**3:.1f} GB; "
+                f"available disk {free / 1024**3:.1f} GB."
             )
     else:
         if progress:
