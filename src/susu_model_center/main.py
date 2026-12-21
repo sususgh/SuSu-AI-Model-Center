@@ -265,9 +265,9 @@ class MainWindow(QMainWindow):
             else:
                 target = base / "SuSuAI" / "Models"
             self.path_label.setText(f"Model storage: {target}")
-        self.refresh_installed_models()
         else:
             self.path_label.setText("Model storage: unavailable")
+        self.refresh_installed_models()
 
     def select_model(self, text: str) -> None:
         model_id = text.split(" [gated]")[0].split("  (")[0].strip()
