@@ -25,7 +25,7 @@ jobs:
       - name: Run tests
         run: pytest -q
       - name: Build portable executable
-        run: pyinstaller --noconfirm --clean --windowed --name SuSuAIModelCenter --paths src src/susu_model_center/main.py
+        run: pyinstaller --noconfirm --clean --windowed --name SuSuAIModelCenter --paths src run_app.py
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
