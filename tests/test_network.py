@@ -53,12 +53,6 @@ class FakeSession:
 def test_download_writes_file_and_checks_sha256(tmp_path: Path):
     payload = b"small test model"
     target = tmp_path / "model.bin"
-    result = resumable_download(
-        "https://example.test/model.bin",
-        target,
-        expected_sha256=hashlib.sha256(payload).hexdigest(),
-        settings=NetworkSettings(),
-    ) if False else None
     # Exercise the downloader using a local session factory replacement.
     import susu_model_center.network as network
     original = network.create_session
