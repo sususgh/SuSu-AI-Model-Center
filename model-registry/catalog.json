@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "catalog_name": "SuSu AI Model Center",
+  "updated_at": null,
+  "default_model_family": "deepseek",
+  "models": [
+    {"id":"deepseek","display_name":"DeepSeek","provider":"DeepSeek","description":"Default model family when the user skips model selection.","source_policy":"official_or_authorized_only","models":[],"status":"catalog_entry_pending_verification"},
+    {"id":"qwen","display_name":"Qwen","provider":"Alibaba Cloud","description":"Qwen model family.","source_policy":"official_or_authorized_only","models":[],"status":"catalog_entry_pending_verification"},
+    {"id":"llama","display_name":"Llama","provider":"Meta","description":"Llama model family.","source_policy":"official_or_authorized_only","models":[],"status":"catalog_entry_pending_verification"},
+    {"id":"gemma","display_name":"Gemma","provider":"Google","description":"Gemma model family.","source_policy":"official_or_authorized_only","models":[],"status":"catalog_entry_pending_verification"},
+    {"id":"mistral","display_name":"Mistral","provider":"Mistral AI","description":"Mistral model family.","source_policy":"official_or_authorized_only","models":[],"status":"catalog_entry_pending_verification"},
+    {"id":"glm","display_name":"GLM","provider":"Zhipu AI","description":"GLM model family.","source_policy":"official_or_authorized_only","models":[],"status":"catalog_entry_pending_verification"}
+  ]
+}
