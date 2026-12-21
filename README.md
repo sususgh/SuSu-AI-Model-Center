@@ -11,7 +11,8 @@ SuSu AI Model Center brings model discovery and local deployment into one deskto
 - User-selected model and model variant; when no model is selected, DeepSeek is the default choice.
 - Windows 10 and Windows 11 support.
 - Choose any suitable storage location. Prefer **D:\\SuSuAI\\Models** by default; allow C:, D:, E:, and other mounted drives.
-- Inspect available disk space, permissions, memory, CPU, GPU, and VRAM before deployment.
+- Inspect available disk space, permissions, memory, CPU, GPU, and VRAM before deployment; distinguish download capacity from safe inference capability.
+- Apply a conservative hardware gate: refuse deployments when disk space or estimated runtime memory is insufficient, and recommend smaller quantized models for constrained PCs.
 - Manage multiple installed models: launch, stop, switch, update, relocate, and uninstall.
 - Offer a local API compatible with common OpenAI-style clients where the selected inference backend supports it.
 - Support offline inference after model files and runtime components have been downloaded.
@@ -80,7 +81,7 @@ The first Windows desktop prototype is under active development. The current cod
 - Basic llama.cpp process controls for a user-provided `llama-server.exe` and GGUF file.
 - A Windows CI workflow intended to run tests and produce a portable build artifact.
 
-This is an early prototype, not yet the complete global model platform. The installed-model manager currently inventories only models downloaded and registered by this prototype; it does not yet import arbitrary pre-existing model folders or manage model updates/relocation. The current live catalog integration is Hugging Face; additional official provider catalogs and source adapters are planned. Runtime support is currently limited to GGUF files through a separately supplied llama.cpp server. Automatic runtime installation, model-specific hardware compatibility checks, complete AMD/Intel acceleration support, and a signed installer are not yet implemented.
+This is an early prototype, not yet the complete global model platform. The installed-model manager currently inventories only models downloaded and registered by this prototype; it does not yet import arbitrary pre-existing model folders or manage model updates/relocation. The current live catalog integration is Hugging Face; additional official provider catalogs and source adapters are planned. A first conservative CPU/RAM/disk preflight is now implemented using model artifact size, available memory, total RAM, CPU core count, and free disk space. Its estimates are heuristic and do not yet account for every backend, context length, GPU offload, or model architecture; hardware-specific validation remains necessary. Runtime support is currently limited to GGUF files through a separately supplied llama.cpp server. Automatic runtime installation, model-specific hardware compatibility checks, complete AMD/Intel acceleration support, and a signed installer are not yet implemented.
 
 ## Run the Windows prototype
 
