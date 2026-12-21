@@ -276,6 +276,11 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Model files downloaded. Local runtime launch is not implemented in this milestone.", 10000)
         QMessageBox.information(self, "Deployment downloaded", f"Model files downloaded to:\n{path}")
 
+    def closeEvent(self, event) -> None:
+        if self.runtime:
+            self.runtime.stop()
+        event.accept()
+
     def deploy_failed(self, error: str) -> None:
         self.progress.hide()
         self.log.append(f"Deployment failed: {error}")
