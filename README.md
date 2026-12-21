@@ -75,11 +75,12 @@ The first Windows desktop prototype is under active development. The current cod
 - DeepSeek-R1 as the default repository when the user does not choose another model.
 - D: preferred for model storage, with other writable drives selectable.
 - Model artifact-size preflight and free-space validation before downloading.
-- Snapshot downloads through Hugging Face Hub.
+- Snapshot downloads through Hugging Face Hub, with model manifests written after successful downloads.
+- Installed-model inventory with refresh, open-folder, and guarded uninstall actions; only registered model directories directly inside the selected model root can be removed.
 - Basic llama.cpp process controls for a user-provided `llama-server.exe` and GGUF file.
 - A Windows CI workflow intended to run tests and produce a portable build artifact.
 
-This is an early prototype, not yet the complete global model platform. The current live catalog integration is Hugging Face; additional official provider catalogs and source adapters are planned. Runtime support is currently limited to GGUF files through a separately supplied llama.cpp server. Automatic runtime installation, model-specific hardware compatibility checks, complete AMD/Intel acceleration support, and a signed installer are not yet implemented.
+This is an early prototype, not yet the complete global model platform. The installed-model manager currently inventories only models downloaded and registered by this prototype; it does not yet import arbitrary pre-existing model folders or manage model updates/relocation. The current live catalog integration is Hugging Face; additional official provider catalogs and source adapters are planned. Runtime support is currently limited to GGUF files through a separately supplied llama.cpp server. Automatic runtime installation, model-specific hardware compatibility checks, complete AMD/Intel acceleration support, and a signed installer are not yet implemented.
 
 ## Run the Windows prototype
 
