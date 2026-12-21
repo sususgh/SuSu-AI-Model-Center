@@ -25,7 +25,7 @@ Every push or pull request to main runs tests and creates a portable PyInstaller
 - Download of a model snapshot using huggingface_hub.
 - Metadata-based disk-space preflight with a safety margin.
 - Optional masked token field for gated/private repositories.
-- Basic start/stop controls for a user-provided llama-server executable and GGUF model file.
+- One-click installation of the official latest llama.cpp Windows x64 CPU release into the selected model drive, with archive path-traversal protection, optional GitHub-published SHA-256 verification, and a local runtime manifest.\n- Basic start/stop controls for the installed llama-server executable and a GGUF model file.
 
 ## Not yet implemented
 
@@ -36,4 +36,4 @@ Every push or pull request to main runs tests and creates a portable PyInstaller
 - Multiple provider catalogs beyond Hugging Face.
 - Signed MSI/EXE installer and automatic updates.
 
-The current GGUF runtime control requires the user to provide llama-server.exe and a compatible .gguf file. Do not describe a model as ready to chat until runtime launch and a successful inference smoke test have been completed.
+The current automatic runtime installer installs the official Windows x64 CPU build only. GPU-accelerated builds are not selected automatically yet. The user must still select a compatible GGUF model file. Do not describe a model as ready to chat until runtime launch, health polling, and a successful inference smoke test have been completed.
