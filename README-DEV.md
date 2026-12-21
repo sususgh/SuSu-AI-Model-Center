@@ -17,6 +17,6 @@ $env:PYTHONPATH = "src"
 python -m susu_model_center.main
 ```
 
-The current milestone provides model search through the Hugging Face public API and resumable model snapshot downloads. It does not yet launch downloaded models. Runtime installation, peak-disk-space estimation, AMD/Intel GPU probing, installer packaging, and end-to-end Windows testing remain planned work.
+The current milestone provides Hugging Face model search, model snapshot downloads, disk-space preflight, and a basic llama.cpp server launcher for user-supplied GGUF files. Automatic runtime installation, model-specific compatibility validation, AMD/Intel GPU probing, a signed installer, and end-to-end Windows validation remain planned work.
 
 For gated or private repositories, use a Hugging Face read token. The app masks the token in the UI; do not commit it or paste it into source files.
