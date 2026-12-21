@@ -3,10 +3,29 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
-from huggingface_hub import snapshot_download
+from huggingface_hub import HfApi, snapshot_download
 
 
 ProgressCallback = Callable[[str], None]
+SAFETY_MARGIN_BYTES = 2 * 1024**3
+
+
+def estimate_model_size(model_id: str, token: str | None = None) -> int | None:
+    """Return the sum of known artifact sizes, or None if upstream metadata is incomplete."""
+    info = HfApi(token=token or None).model_info(
+        repo_id=model_id, files_metadata=True
+    )
+    total = 0
+    known = False
+    for sibling in info.siblings or []:
+        size = getattr(sibling, "size", None)
+        lfs = getattr(sibling, "lfs", None)
+        if size is None and lfs is not None:
+            size = getattr(lfs, "size", None)
+        if isinstance(size, int) and size > 0:
+            total += size
+            known = True
+    return total if known else None
 
 
 def deploy_model(
@@ -15,10 +34,32 @@ def deploy_model(
     token: str | None = None,
     progress: ProgressCallback | None = None,
 ) -> Path:
-    """Download a model snapshot into the selected drive using HF's cache/resume support."""
+    """Download a model snapshot into the selected drive with HF resume support."""
     if not model_id or "/" not in model_id:
         raise ValueError("Enter a valid model repository ID, for example organization/model.")
     destination_root.mkdir(parents=True, exist_ok=True)
+
+    if progress:
+        progress(f"Checking repository metadata and available disk space for {model_id}...")
+    required = estimate_model_size(model_id, token)
+    if required is not None:
+        # Keep a 20% safety margin for metadata, temporary files, and filesystem overhead.
+        required_with_margin = int(required * 1.20) + SAFETY_MARGIN_BYTES
+        free = __import__("shutil").disk_usage(destination_root).free
+        if free < required_with_margin:
+            raise OSError(
+                f"Insufficient disk space. Estimated requirement including safety margin: "
+                f"{required_with_margin / 1024**3:.1f} GB; available: {free / 1024**3:.1f} GB."
+            )
+        if progress:
+            progress(
+                f"Estimated model artifacts: {required / 1024**3:.1f} GB; "
+                f"free space: {free / 1024**3:.1f} GB."
+            )
+    else:
+        if progress:
+            progress("Upstream did not provide complete file sizes; disk-space estimate is unavailable.")
+
     target = destination_root / model_id.replace("/", "--")
     target.mkdir(parents=True, exist_ok=True)
     if progress:
@@ -27,7 +68,6 @@ def deploy_model(
         repo_id=model_id,
         local_dir=str(target),
         token=token or None,
-        resume_download=True,
     )
     if progress:
         progress(f"Download completed: {target}")
