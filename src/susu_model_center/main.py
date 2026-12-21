@@ -7,14 +7,15 @@ from pathlib import Path
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QMainWindow, QMessageBox, QPushButton, QProgressBar,
+    QFileDialog, QListWidget, QMainWindow, QMessageBox, QPushButton, QProgressBar,
     QSplitter, QStatusBar, QTextEdit, QVBoxLayout, QWidget,
 )
 
 from .catalog import default_model, search_models
 from .config import app_data_dir, default_model_root
 from .deployer import deploy_model
-from .hardware import format_bytes, list_drives, system_summary
+from .hardware import list_drives, system_summary
+from .runtime import LlamaCppRuntime
 
 
 class Worker(QThread):
@@ -61,6 +62,7 @@ class MainWindow(QMainWindow):
         self.resize(1100, 720)
         self.worker: Worker | None = None
         self.search_worker: SearchWorker | None = None
+        self.runtime: LlamaCppRuntime | None = None
         self.selected_model = default_model().model_id
         self.drive_map: dict[str, Path] = {}
 
@@ -120,6 +122,37 @@ class MainWindow(QMainWindow):
         self.progress.setRange(0, 0)
         self.progress.hide()
         right_layout.addWidget(self.progress)
+        runtime_title = QLabel("Local runtime (GGUF via llama.cpp)")
+        runtime_title.setStyleSheet("font-weight: 700; padding-top: 12px;")
+        right_layout.addWidget(runtime_title)
+        self.server_path = QLineEdit()
+        self.server_path.setPlaceholderText("Path to llama-server.exe")
+        browse_server = QPushButton("Browse server")
+        browse_server.clicked.connect(self.browse_server)
+        server_row = QHBoxLayout()
+        server_row.addWidget(self.server_path)
+        server_row.addWidget(browse_server)
+        right_layout.addLayout(server_row)
+
+        self.gguf_path = QLineEdit()
+        self.gguf_path.setPlaceholderText("Path to a downloaded .gguf model file")
+        browse_model = QPushButton("Browse GGUF")
+        browse_model.clicked.connect(self.browse_gguf)
+        model_row = QHBoxLayout()
+        model_row.addWidget(self.gguf_path)
+        model_row.addWidget(browse_model)
+        right_layout.addLayout(model_row)
+
+        runtime_buttons = QHBoxLayout()
+        start_runtime = QPushButton("Start local API")
+        start_runtime.clicked.connect(self.start_runtime)
+        stop_runtime = QPushButton("Stop API")
+        stop_runtime.clicked.connect(self.stop_runtime)
+        runtime_buttons.addWidget(start_runtime)
+        runtime_buttons.addWidget(stop_runtime)
+        right_layout.addLayout(runtime_buttons)
+        right_layout.addWidget(QLabel("When running, the default API address is http://127.0.0.1:8080/v1"))
+
         self.log = QTextEdit()
         self.log.setReadOnly(True)
         right_layout.addWidget(self.log)
@@ -205,6 +238,37 @@ class MainWindow(QMainWindow):
         self.worker.finished_path.connect(self.deploy_finished)
         self.worker.failed.connect(self.deploy_failed)
         self.worker.start()
+
+    def browse_server(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Select llama-server executable", "", "Executable (llama-server.exe);;All files (*)"
+        )
+        if path:
+            self.server_path.setText(path)
+
+    def browse_gguf(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Select GGUF model", "", "GGUF model (*.gguf);;All files (*)"
+        )
+        if path:
+            self.gguf_path.setText(path)
+
+    def start_runtime(self) -> None:
+        executable = Path(self.server_path.text().strip())
+        model_file = Path(self.gguf_path.text().strip())
+        try:
+            self.runtime = LlamaCppRuntime(executable)
+            self.runtime.start(model_file)
+            self.log.append("llama.cpp server process started. Allow time for model loading.")
+            self.statusBar().showMessage("Local API starting at http://127.0.0.1:8080/v1", 10000)
+        except Exception as exc:
+            self.show_error(str(exc))
+
+    def stop_runtime(self) -> None:
+        if self.runtime:
+            self.runtime.stop()
+            self.log.append("Local API process stopped.")
+            self.statusBar().showMessage("Local API stopped", 5000)
 
     def deploy_finished(self, path: str) -> None:
         self.progress.hide()
