@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "susu-ai-model-center"
+version = "0.1.0"
+description = "Windows desktop model discovery and one-click local deployment center"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PySide6>=6.7,<7",
+  "requests>=2.31,<3",
+  "psutil>=5.9,<7",
+  "huggingface_hub>=0.26,<2"
+]
+
+[project.optional-dependencies]
+gpu = ["nvidia-ml-py>=12.0"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+susu-model-center = "susu_model_center.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
