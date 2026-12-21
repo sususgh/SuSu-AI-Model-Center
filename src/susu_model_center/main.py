@@ -81,10 +81,10 @@ class MainWindow(QMainWindow):
         left_layout = QVBoxLayout(left)
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search global Hugging Face model catalog…")
-        search_button = QPushButton("Search models")
-        search_button.clicked.connect(self.search)
+        self.search_button = QPushButton("Search models")
+        self.search_button.clicked.connect(self.search)
         left_layout.addWidget(self.search_input)
-        left_layout.addWidget(search_button)
+        left_layout.addWidget(self.search_button)
         self.model_list = QListWidget()
         self.model_list.addItem(self.selected_model + "  (DeepSeek default)")
         self.model_list.currentTextChanged.connect(self.select_model)
@@ -113,10 +113,10 @@ class MainWindow(QMainWindow):
         self.drive_combo.currentIndexChanged.connect(self.update_path)
         right_layout.addWidget(self.path_label)
 
-        deploy_button = QPushButton("Deploy selected model")
-        deploy_button.setMinimumHeight(44)
-        deploy_button.clicked.connect(self.start_deploy)
-        right_layout.addWidget(deploy_button)
+        self.deploy_button = QPushButton("Deploy selected model")
+        self.deploy_button.setMinimumHeight(44)
+        self.deploy_button.clicked.connect(self.start_deploy)
+        right_layout.addWidget(self.deploy_button)
 
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)
@@ -206,6 +206,7 @@ class MainWindow(QMainWindow):
         if not query:
             QMessageBox.information(self, "Search", "Enter a model name or keyword.")
             return
+        self.search_button.setEnabled(False)
         self.log.append(f"Searching Hugging Face for: {query}")
         self.search_worker = SearchWorker(query)
         self.search_worker.results.connect(self.show_results)
@@ -213,6 +214,7 @@ class MainWindow(QMainWindow):
         self.search_worker.start()
 
     def show_results(self, entries: list) -> None:
+        self.search_button.setEnabled(True)
         self.model_list.clear()
         for item in entries:
             gated = " [gated]" if item.gated else ""
@@ -220,6 +222,8 @@ class MainWindow(QMainWindow):
         self.log.append(f"Found {len(entries)} model entries. Gated repositories may require provider approval and an access token.")
 
     def start_deploy(self) -> None:
+        if self.worker and self.worker.isRunning():
+            return
         model_id = self.model_id_input.text().strip()
         drive_value = self.drive_combo.currentData()
         if not model_id:
@@ -230,7 +234,12 @@ class MainWindow(QMainWindow):
             return
         base = Path(drive_value)
         destination = base / "SuSuAI" / "Models" if base.drive else base / "SuSuAI" / "Models"
-        destination.mkdir(parents=True, exist_ok=True)
+        try:
+            destination.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            self.show_error(f"Cannot create the selected model directory: {exc}")
+            return
+        self.deploy_button.setEnabled(False)
         self.progress.show()
         self.log.append(f"Starting deployment: {model_id}. Checking model size and free disk space first.")
         self.worker = Worker(model_id, destination, self.token_input.text().strip())
@@ -272,21 +281,31 @@ class MainWindow(QMainWindow):
 
     def deploy_finished(self, path: str) -> None:
         self.progress.hide()
+        self.deploy_button.setEnabled(True)
+        gguf_files = list(Path(path).rglob("*.gguf"))
+        if len(gguf_files) == 1:
+            self.gguf_path.setText(str(gguf_files[0]))
         self.log.append(f"Model files saved to: {path}")
         self.statusBar().showMessage("Model files downloaded. GGUF models can be launched with a compatible llama.cpp server.", 10000)
         QMessageBox.information(self, "Deployment downloaded", f"Model files downloaded to:\n{path}")
 
     def closeEvent(self, event) -> None:
+        if (self.worker and self.worker.isRunning()) or (self.search_worker and self.search_worker.isRunning()):
+            QMessageBox.warning(self, "Operation in progress", "Wait for the current download or search to finish before closing the application.")
+            event.ignore()
+            return
         if self.runtime:
             self.runtime.stop()
         event.accept()
 
     def deploy_failed(self, error: str) -> None:
         self.progress.hide()
+        self.deploy_button.setEnabled(True)
         self.log.append(f"Deployment failed: {error}")
         QMessageBox.critical(self, "Deployment failed", error)
 
     def show_error(self, error: str) -> None:
+        self.search_button.setEnabled(True)
         self.log.append(f"Error: {error}")
         QMessageBox.warning(self, "Operation failed", error)
 
